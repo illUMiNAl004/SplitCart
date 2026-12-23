@@ -1,5 +1,8 @@
-// Set NEXT_PUBLIC_FEEDBACK_FORM_URL in .env.local to link directly to your Google Form.
-export const FEEDBACK_FORM_URL = process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL?.trim() || "";
+const DEFAULT_FEEDBACK_FORM_URL = "https://forms.gle/nyBKwHHpYNBWzmpG8";
+
+// Set NEXT_PUBLIC_FEEDBACK_FORM_URL in .env.local to override this Google Form link.
+export const FEEDBACK_FORM_URL =
+  process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL?.trim() || DEFAULT_FEEDBACK_FORM_URL;
 
 export const CONTACT_PREFS = ["Built-in chat only", "Optional phone sharing", "Both"] as const;
 
