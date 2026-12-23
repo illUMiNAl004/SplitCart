@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, CheckCircle2, Clock, Lock, MapPin, Phone, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
 import { FeedbackTrigger } from "@/components/FeedbackTrigger";
 import { PrivacyMatrix } from "@/components/PrivacyMatrix";
 import { useApp } from "@/components/useApp";
@@ -10,27 +10,10 @@ import { Card, Label, Page, spring } from "@/components/ui";
 import { CAMPUS_SAFETY, PUBLIC_PICKUP_SPOTS } from "@/lib/safety";
 import { AREAS } from "@/lib/types";
 
-const STATS = [
-  { icon: Lock, value: "Private", label: "Phone default" },
-  { icon: Wallet, value: "Locked", label: "Venmo till checkout" },
-  { icon: MapPin, value: "Public", label: "Campus lobbies only" },
-];
-
-const BUILT_NOW = [
-  "Built-in cart chat",
-  "Per-cart phone toggle",
-  "Venmo locked till checkout",
-  "Order # + 2-way confirm",
-  "Public campus pickup spots",
-  "Report, block & host remove",
-];
-
-const NEXT_SUPABASE = [
-  "Real .edu email OTP auth",
-  "Server-enforced RLS tables",
-  "Moderation queue + rate limits",
-  "Receipt upload / escrow option",
-  "Relay SMS proxy",
+const NOT_YET = [
+  "Checking that your .edu email is really yours",
+  "Someone on our side reading reports",
+  "Holding payments until pickup, so nobody has to trust a stranger's Venmo",
 ];
 
 export default function SafetyPage() {
@@ -50,68 +33,50 @@ export default function SafetyPage() {
           <ArrowLeft size={20} /> Back
         </Link>
 
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-lime/10 px-3 py-1 text-xs font-medium text-lime">
-          <ShieldCheck size={14} /> Trust &amp; Safety
-        </div>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">Safe by default.</h1>
-        <p className="mt-2 max-w-xl text-lg text-muted">No forced phone sharing. No blind Venmo payments.</p>
-
-        {/* 3 bold status stats */}
-        <section className="mt-8 grid gap-3 sm:grid-cols-3">
-          {STATS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <Card key={s.label} className="flex items-center gap-4 lg:p-6">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lime/10 text-lime">
-                  <Icon size={20} />
-                </div>
-                <div>
-                  <div className="text-2xl font-semibold tracking-tight text-white">{s.value}</div>
-                  <div className="text-xs text-muted">{s.label}</div>
-                </div>
-              </Card>
-            );
-          })}
-        </section>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">Staying safe with people you just met</h1>
+        <p className="mt-3 max-w-2xl text-lg text-muted">
+          Your number stays hidden unless you share it. A host&apos;s Venmo only shows up after they&apos;ve ordered.
+          Pickup is always somewhere public.
+        </p>
 
         {/* Interactive visibility matrix */}
         <section className="mt-12">
           <div className="mb-3 flex items-end justify-between gap-4">
             <div>
               <Label>Who sees what</Label>
-              <h2 className="text-2xl font-semibold tracking-tight">Try switching viewer &amp; stage</h2>
+              <h2 className="text-2xl font-semibold tracking-tight">Switch the viewer or the stage</h2>
             </div>
           </div>
           <PrivacyMatrix />
         </section>
 
-        {/* Demo vs Supabase tags */}
-        <section className="mt-12 grid gap-4 md:grid-cols-2">
-          <Card className="border-lime/30 lg:p-6">
-            <div className="flex items-center gap-2 text-sm font-semibold text-lime">
-              <CheckCircle2 size={16} /> Live in this MVP
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {BUILT_NOW.map((item) => (
-                <span key={item} className="rounded-full bg-lime/10 px-3 py-1.5 text-xs font-medium text-white">
-                  {item}
-                </span>
-              ))}
-            </div>
-          </Card>
+        <section className="mt-14">
+          <h2 className="text-2xl font-semibold tracking-tight">Before you pay someone</h2>
+          <ul className="mt-4 text-white/90">
+            {[
+              "Wait for the order number. If a host asks for money before ordering, report them.",
+              "Open Venmo from the cart so the name and amount are already right.",
+              "Venmo Purchase Protection doesn't cover normal payments. It only applies when you mark one as a purchase, and the person receiving it pays a fee.",
+            ].map((t) => (
+              <li key={t} className="border-t border-line/60 py-4">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <Card className="lg:p-6">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted">
-              <Clock size={16} /> Next · Supabase backend
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {NEXT_SUPABASE.map((item) => (
-                <span key={item} className="rounded-full border border-line bg-raised/60 px-3 py-1.5 text-xs text-muted">
-                  {item}
-                </span>
-              ))}
-            </div>
-          </Card>
+        <section className="mt-10">
+          <h2 className="text-2xl font-semibold tracking-tight">What we haven&apos;t built yet</h2>
+          <p className="mt-2 text-muted">
+            This is a demo and everything stays in your browser. We want these working before anyone uses it for real:
+          </p>
+          <ul className="mt-4 text-white/90">
+            {NOT_YET.map((t) => (
+              <li key={t} className="border-t border-line/60 py-4">
+                {t}
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Pickup spots chips */}
@@ -160,7 +125,7 @@ export default function SafetyPage() {
         </section>
 
         <section className="mt-8">
-          <FeedbackTrigger variant="banner" label="Spot a safety gap? Tell us" />
+          <FeedbackTrigger variant="banner" label="See something unsafe? Tell us" />
         </section>
       </motion.div>
     </Page>

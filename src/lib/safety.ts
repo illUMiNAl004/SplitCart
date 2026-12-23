@@ -5,10 +5,10 @@ export const PUBLIC_PICKUP_SPOTS: Record<Area, string[]> = {
   Southwest: ["Berkshire DC Lobby", "Hampshire DC Lobby", "Southwest Service Desk"],
   Central: ["Franklin DC Lobby", "Central Service Desk", "Baker Front Entrance"],
   Northeast: ["Worcester Commons", "Northeast Service Desk"],
-  "Orchard Hill": ["Orchard Hill Service Desk", "Fieldstone Lobby"],
+  "Orchard Hill": ["Orchard Hill Service Desk"],
   Sylvan: ["Sylvan Service Desk", "Cashin Lobby"],
-  North: ["North Apartments Lobby", "Blue Wall"],
-  "Off-campus": ["Campus Center Lobby", "Student Union", "Du Bois Library Lobby"],
+  North: ["North Apartments Lobby", "Worcester Commons"],
+  "Off-campus": ["Campus Center Lobby", "Blue Wall", "Student Union", "Du Bois Library Lobby"],
 };
 
 export const defaultPickupSpot = (area: Area) => PUBLIC_PICKUP_SPOTS[area][0];
@@ -24,7 +24,7 @@ export const REPORT_REASONS = [
 export const SAFETY_TIPS = [
   {
     title: "Meet in public campus spots",
-    detail: "Use dining commons lobbies, service desks, or the Campus Center — never private dorm rooms.",
+    detail: "Use dining commons lobbies, service desks, or the Campus Center, never private dorm rooms.",
   },
   {
     title: "Phone sharing is optional",
@@ -32,7 +32,7 @@ export const SAFETY_TIPS = [
   },
   {
     title: "Verify before you Venmo",
-    detail: "Wait until checkout is confirmed, double-check the handle and order ref, and consider Venmo Purchase Protection.",
+    detail: "Wait until checkout is confirmed, and double-check the handle and order number first.",
   },
 ] as const;
 

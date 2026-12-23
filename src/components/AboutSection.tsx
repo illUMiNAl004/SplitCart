@@ -1,83 +1,75 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowUpRight, LifeBuoy, Mail } from "lucide-react";
-import { ADVISORS, CONTACT_EMAIL, SITE_TAGLINE, SOCIALS, TEAM } from "@/lib/site";
-import { Avatar, Card } from "./ui";
+import { CONTACT_EMAIL, SOCIALS, TEAM } from "@/lib/site";
+import { Avatar } from "./ui";
+
+const link = "text-white underline underline-offset-4 transition-colors hover:text-lime";
 
 export function AboutSection() {
+  const socials = SOCIALS.filter((s) => s.url);
   return (
-    <section id="about" className="mt-24 scroll-mt-24">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section id="about" className="mt-28 scroll-mt-24 lg:mt-36">
+      <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div>
-          <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">About the team</h2>
-          <p className="mt-1 text-muted">
-            {SITE_TAGLINE} Built by four UMass Amherst CS majors.
+          <h2 className="text-3xl font-semibold tracking-tight lg:text-5xl">We kept paying for shipping too.</h2>
+          <div className="mt-5 max-w-xl space-y-4 text-lg text-muted">
+            <p>
+              We&apos;re four CS majors at UMass Amherst. SplitCart started as our project for COMPSCI 420 in fall 2026,
+              because a $10 order shouldn&apos;t cost $16.
+            </p>
+            <p>
+              Shipping fees hit hardest when you&apos;re on a tight budget and don&apos;t have a car. Pooling fixes that,
+              and five orders in one shipment means fewer deliveries coming to campus.
+            </p>
+            <p>
+              To use it we ask for your first name, .edu email, Venmo and the area you live in. Your phone number is
+              optional.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <ul>
+            {TEAM.map((m) => (
+              <li key={m.name} className="flex items-center gap-4 border-b border-line/60 py-4 first:pt-0">
+                <Avatar name={m.name} size={44} />
+                <div className="flex-1">
+                  <div className="font-medium">{m.name}</div>
+                  <div className="text-sm text-muted">{m.note}</div>
+                  {m.links && (
+                    <div className="mt-1 flex gap-4 text-sm">
+                      {m.links.map((l) => (
+                        <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className={link}>
+                          {l.label}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="text-sm text-muted">{m.role}</div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-muted">
+            Questions? Email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
+              {CONTACT_EMAIL}
+            </a>
+            {socials.map((s) => (
+              <span key={s.key}>
+                {" · "}
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className={link}>
+                  {s.label}
+                </a>
+              </span>
+            ))}
+            . Cart gone wrong?{" "}
+            <Link href="/support" className={link}>
+              Get help
+            </Link>
+            .
           </p>
         </div>
-        <span className="text-xs text-muted">{ADVISORS}</span>
       </div>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {TEAM.map((member) => (
-          <Card key={member.name} className="flex items-center gap-3.5 lg:p-5">
-            <Avatar name={member.name} size={42} />
-            <div className="min-w-0">
-              <div className="font-semibold text-white">{member.name}</div>
-              <div className="text-xs font-medium text-lime">{member.role}</div>
-              <div className="truncate text-xs text-muted">{member.note}</div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Contact & socials — real links when env vars set, clean "Soon" states otherwise */}
-      <Card className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/support"
-            className="inline-flex items-center gap-1.5 rounded-full bg-lime px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-[#d6f86d]"
-          >
-            <LifeBuoy size={15} /> Contact &amp; support
-          </Link>
-
-          {CONTACT_EMAIL ? (
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-raised px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-line"
-            >
-              <Mail size={14} className="text-lime" /> {CONTACT_EMAIL}
-            </a>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm text-muted">
-              <Mail size={14} /> Team email · soon
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {SOCIALS.map((s) =>
-            s.url ? (
-              <a
-                key={s.key}
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full bg-raised px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-line"
-              >
-                {s.label} <ArrowUpRight size={12} />
-              </a>
-            ) : (
-              <span
-                key={s.key}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line/80 px-3.5 py-1.5 text-xs text-muted"
-              >
-                {s.label} <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-white/60">Soon</span>
-              </span>
-            ),
-          )}
-        </div>
-      </Card>
     </section>
   );
 }

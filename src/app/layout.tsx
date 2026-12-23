@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Outfit } from "next/font/google";
+import { MotionRoot } from "@/components/Motion";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -23,10 +24,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${outfit.variable} h-full antialiased`}>
       <body className="min-h-full bg-ink">
-        <Suspense>
-          <SiteHeader />
-          {children}
-        </Suspense>
+        <noscript>
+          <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
+        <MotionRoot>
+          <Suspense>
+            <SiteHeader />
+            {children}
+          </Suspense>
+        </MotionRoot>
       </body>
     </html>
   );

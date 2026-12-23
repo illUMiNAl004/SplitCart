@@ -3,18 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, ChevronDown, LifeBuoy, Mail, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import clsx from "clsx";
-import { FeedbackTrigger } from "@/components/FeedbackTrigger";
 import { useApp } from "@/components/useApp";
 import { Button, Card, Chip, Label, Page, spring } from "@/components/ui";
+import { supportFormUrl } from "@/lib/feedback";
 import { makeSupportTicket } from "@/lib/repo";
 import { CAMPUS_SAFETY } from "@/lib/safety";
 import { CONTACT_EMAIL, SUPPORT_FAQS, SUPPORT_REASONS } from "@/lib/site";
 import { storeById } from "@/lib/stores";
 
 export default function SupportPage() {
-  const { user, carts, tickets, addTicket } = useApp();
+  const { user, carts, addTicket } = useApp();
   const [openFaq, setOpenFaq] = useState<string>(SUPPORT_FAQS[0].id);
   const [cartId, setCartId] = useState<string>("");
   const [reason, setReason] = useState<string>(SUPPORT_REASONS[0]);
@@ -23,18 +23,15 @@ export default function SupportPage() {
 
   const myCarts = user ? carts.filter((c) => c.members.some((m) => m.userId === user.id)) : [];
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!details.trim()) return;
-    addTicket(
-      makeSupportTicket({
-        cartId: cartId || undefined,
-        reason,
-        details: details.trim(),
-      }),
-    );
-    setDetails("");
-    setCartId("");
+  const cart = myCarts.find((c) => c.id === cartId);
+  const note = [`Support: ${reason}`, cart && `${storeById(cart.storeId).name} cart (${cart.id})`, details.trim()]
+    .filter(Boolean)
+    .join(" | ") // the form field is a single line
+    .replace(/\s+/g, " ");
+  const canSend = details.trim().length > 0;
+
+  const onSend = () => {
+    addTicket(makeSupportTicket({ cartId: cartId || undefined, reason, details: details.trim() }));
     setSubmitted(true);
   };
 
@@ -53,55 +50,8 @@ export default function SupportPage() {
           <ArrowLeft size={20} /> Back
         </Link>
 
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-lime/10 px-3 py-1 text-xs font-medium text-lime">
-          <LifeBuoy size={14} /> Support
-        </div>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">Something go wrong?</h1>
-        <p className="mt-2 max-w-xl text-lg text-muted">
-          Quick fixes for cart issues, privacy toggles, and how to reach the team.
-        </p>
-
-        {/* Fast help strip */}
-        <section className="mt-8 grid gap-3 sm:grid-cols-3">
-          <Link
-            href="/safety"
-            className="flex items-center gap-3 rounded-card border border-line/60 bg-surface p-5 transition-colors hover:border-lime/50"
-          >
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime/10 text-lime">
-              <ShieldCheck size={18} />
-            </div>
-            <div>
-              <div className="font-semibold text-white">Safety center</div>
-              <div className="text-xs text-muted">Privacy matrix &amp; rules</div>
-            </div>
-          </Link>
-
-          <a
-            href={`tel:${CAMPUS_SAFETY.umassPoliceNonEmergency.replace(/\D/g, "")}`}
-            className="flex items-center gap-3 rounded-card border border-line/60 bg-surface p-5 transition-colors hover:border-muted"
-          >
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-raised text-lime">
-              <Phone size={18} />
-            </div>
-            <div>
-              <div className="font-semibold text-white">UMass Police</div>
-              <div className="text-xs text-muted">{CAMPUS_SAFETY.umassPoliceNonEmergency}</div>
-            </div>
-          </a>
-
-          <a
-            href={`tel:${CAMPUS_SAFETY.emergency}`}
-            className="flex items-center gap-3 rounded-card border border-danger/30 bg-danger/5 p-5 transition-colors hover:border-danger/60"
-          >
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-danger/15 text-danger">
-              <Phone size={18} />
-            </div>
-            <div>
-              <div className="font-semibold text-danger">Emergency</div>
-              <div className="text-xs text-muted">Call {CAMPUS_SAFETY.emergency}</div>
-            </div>
-          </a>
-        </section>
+        <p className="mt-3 max-w-xl text-lg text-muted">Most cart problems have a quick fix. If yours doesn&apos;t, write to us.</p>
 
         {/* Troubleshooting FAQ accordion */}
         <section className="mt-12">
@@ -143,33 +93,44 @@ export default function SupportPage() {
 
         {/* Support request form */}
         <section className="mt-12">
-          <Label>Report a cart issue</Label>
+          <Label>Write to us</Label>
           <Card className="lg:p-7">
             {submitted ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-2xl bg-lime/10 px-4 py-3 text-sm text-lime">
-                  <Check size={18} className="shrink-0" />
-                  <span>Saved locally in this demo build ({tickets.length} submitted).</span>
-                </div>
-                <p className="text-xs text-muted">
-                  Production ticketing connects to our team inbox once Supabase is live.
+                <div className="text-xl font-semibold">Now press Submit on the form</div>
+                <p className="text-muted">
+                  It opened in a new tab with your message filled in. You can skip the other questions. Rather email?{" "}
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("SplitCart help")}&body=${encodeURIComponent(note)}`}
+                    className="text-white underline underline-offset-4"
+                  >
+                    {CONTACT_EMAIL}
+                  </a>
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="ghost" className="w-auto px-6" onClick={() => setSubmitted(false)}>
-                    Submit another
+                  <a
+                    href={supportFormUrl(note)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-14 items-center rounded-full bg-raised px-6 text-[17px] font-semibold transition-colors hover:bg-line"
+                  >
+                    Open it again
+                  </a>
+                  <Button
+                    variant="ghost"
+                    className="w-auto bg-transparent"
+                    onClick={() => {
+                      setDetails("");
+                      setCartId("");
+                      setSubmitted(false);
+                    }}
+                  >
+                    Write another
                   </Button>
-                  {CONTACT_EMAIL && (
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`SplitCart Support: ${reason}`)}`}
-                      className="inline-flex h-14 items-center gap-2 rounded-full bg-lime px-6 text-sm font-semibold text-ink"
-                    >
-                      <Mail size={16} /> Email team
-                    </a>
-                  )}
                 </div>
               </div>
             ) : (
-              <form onSubmit={submit} className="space-y-5">
+              <div className="space-y-5">
                 {myCarts.length > 0 && (
                   <div>
                     <Label>Which cart? (optional)</Label>
@@ -202,39 +163,56 @@ export default function SupportPage() {
                 <div>
                   <Label>What happened?</Label>
                   <textarea
+                    aria-label="What happened?"
+                    maxLength={1200}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
                     rows={3}
-                    placeholder="Short note so we can help quickly..."
+                    placeholder="What store, what happened, and how to reach you"
                     className="w-full resize-none rounded-2xl bg-raised px-4 py-3 text-sm outline-none placeholder:text-muted/60 focus:ring-2 focus:ring-lime"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Button type="submit" disabled={!details.trim()} className="sm:w-auto sm:px-8">
-                    Send support note
-                  </Button>
-                  {CONTACT_EMAIL ? (
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}`}
-                      className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-white"
-                    >
-                      <Mail size={14} className="text-lime" /> {CONTACT_EMAIL}
-                    </a>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                      <Mail size={13} /> Team email launching soon · saved locally in demo
-                    </span>
-                  )}
+                  <a
+                    href={canSend ? supportFormUrl(note) : undefined}
+                    aria-disabled={!canSend}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={canSend ? onSend : undefined}
+                    className={clsx(
+                      "inline-flex h-14 w-full items-center justify-center rounded-full bg-lime px-8 text-[17px] font-semibold text-ink transition sm:w-auto",
+                      canSend ? "hover:bg-[#d6f86d]" : "cursor-not-allowed opacity-40",
+                    )}
+                  >
+                    Send to the team
+                  </a>
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="text-sm text-muted hover:text-white">
+                    or email {CONTACT_EMAIL}
+                  </a>
                 </div>
-              </form>
+              </div>
             )}
           </Card>
         </section>
 
-        <section className="mt-8">
-          <FeedbackTrigger variant="banner" label="General feedback? Use our Google Form" />
-        </section>
+        <p className="mt-10 text-muted">
+          In danger, or just feel unsafe? Call{" "}
+          <a href={`tel:${CAMPUS_SAFETY.emergency}`} className="text-white underline underline-offset-4">
+            {CAMPUS_SAFETY.emergency}
+          </a>{" "}
+          or UMass Police at{" "}
+          <a
+            href={`tel:${CAMPUS_SAFETY.umassPoliceNonEmergency.replace(/\D/g, "")}`}
+            className="text-white underline underline-offset-4"
+          >
+            {CAMPUS_SAFETY.umassPoliceNonEmergency}
+          </a>
+          .{" "}
+          <Link href="/safety" className="text-white underline underline-offset-4">
+            How we keep carts safe
+          </Link>
+        </p>
       </motion.div>
     </Page>
   );

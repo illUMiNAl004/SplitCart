@@ -19,7 +19,7 @@ export interface Repo {
 }
 
 const USER_KEY = "splitcart:user";
-export const CARTS_KEY = "splitcart:carts:v3";
+export const CARTS_KEY = "splitcart:carts:v4";
 const BLOCKED_KEY = "splitcart:blocked:v1";
 const REPORTS_KEY = "splitcart:reports:v1";
 const FEEDBACK_KEY = "splitcart:feedback:v1";
