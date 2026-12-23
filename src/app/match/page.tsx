@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, MapPin, Sparkles } from "lucide-react";
 import { useApp } from "@/components/useApp";
 import {
   ActionBar,
@@ -21,6 +21,7 @@ import {
 import { useRequireUser } from "@/components/useRequireUser";
 import { findMatches, openCountFor, type Match } from "@/lib/match";
 import { createCart, joinCart } from "@/lib/repo";
+import { defaultPickupSpot, PUBLIC_PICKUP_SPOTS } from "@/lib/safety";
 import { money, pooledTotal } from "@/lib/split";
 import { STORES, storeById } from "@/lib/stores";
 import { AREAS, type Area } from "@/lib/types";
@@ -117,6 +118,11 @@ function MatchCard({
             {r}
           </span>
         ))}
+        {cart.pickupSpot && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-raised px-3 py-1 text-xs text-lime">
+            <MapPin size={11} /> {cart.pickupSpot}
+          </span>
+        )}
       </div>
 
       <div className="mt-5">
@@ -142,7 +148,7 @@ function MatchCard({
 
 export default function MatchPage() {
   const { ready, user } = useRequireUser();
-  const { carts, upsertCart } = useApp();
+  const { carts, blockedUserIds, upsertCart } = useApp();
   const router = useRouter();
 
   const [phase, setPhase] = useState<Phase>("form");
@@ -151,6 +157,7 @@ export default function MatchPage() {
   const [note, setNote] = useState("");
   const [whenIdx, setWhenIdx] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
+  const [pickupSpot, setPickupSpot] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [wantBy, setWantBy] = useState(0);
 
@@ -159,12 +166,13 @@ export default function MatchPage() {
   const store = storeById(storeId);
   const items = Math.round((parseFloat(amount) || 0) * 100) / 100;
   const myArea = area ?? user.area;
-  const liveCount = openCountFor(carts, storeId, user.id);
+  const mySpot = pickupSpot ?? defaultPickupSpot(myArea);
+  const liveCount = openCountFor(carts, storeId, user.id, undefined, blockedUserIds);
 
   const search = () => {
     const at = WHEN[whenIdx].at();
     setWantBy(at);
-    setMatches(findMatches(carts, user, { storeId, area: myArea, itemsTotal: items, wantBy: at }));
+    setMatches(findMatches(carts, user, { storeId, area: myArea, itemsTotal: items, wantBy: at }, Date.now(), blockedUserIds));
     setPhase("searching");
     window.scrollTo({ top: 0 });
     setTimeout(() => setPhase("result"), 1600);
@@ -179,6 +187,7 @@ export default function MatchPage() {
     const cart = createCart(user, {
       storeId,
       area: myArea,
+      pickupSpot: mySpot,
       deadline: new Date(wantBy).toISOString(),
       itemsTotal: items,
       itemsNote: note.trim() || undefined,
@@ -259,8 +268,26 @@ export default function MatchPage() {
                 <Label>Your area</Label>
                 <div className="flex flex-wrap gap-2">
                   {AREAS.map((a) => (
-                    <Chip key={a} active={a === myArea} onClick={() => setArea(a)}>
+                    <Chip
+                      key={a}
+                      active={a === myArea}
+                      onClick={() => {
+                        setArea(a);
+                        setPickupSpot(defaultPickupSpot(a));
+                      }}
+                    >
                       {a}
+                    </Chip>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mt-8">
+                <Label>Public pickup spot</Label>
+                <div className="flex flex-wrap gap-2">
+                  {PUBLIC_PICKUP_SPOTS[myArea].map((spot) => (
+                    <Chip key={spot} active={spot === mySpot} onClick={() => setPickupSpot(spot)}>
+                      {spot}
                     </Chip>
                   ))}
                 </div>
@@ -304,7 +331,7 @@ export default function MatchPage() {
                     {bestHost?.name} is ordering from {store.name} too.
                   </h1>
                   <p className="mt-2 text-muted lg:text-lg">
-                    Join and you&apos;ll see each other&apos;s numbers to sort out the handoff.
+                    Cart chat · public pickup · private phone.
                   </p>
 
                   <div className="mt-8">
@@ -336,8 +363,7 @@ export default function MatchPage() {
                     No {store.name} matches yet.
                   </h1>
                   <p className="mt-3 max-w-md text-muted lg:text-lg">
-                    Open the cart now. The next person who searches for {store.name} gets matched to you, and
-                    you&apos;ll see each other&apos;s numbers once they join.
+                    Open at <span className="text-white">{mySpot}</span>. Your phone stays private.
                   </p>
                   <Card className="mt-8 w-full max-w-md text-left">
                     <div className="flex justify-between text-sm text-muted">

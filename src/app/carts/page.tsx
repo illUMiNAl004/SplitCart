@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Sparkles } from "lucide-react";
 import { CartCard } from "@/components/CartCard";
+import { FeedbackTrigger } from "@/components/FeedbackTrigger";
 import { ActionBar, Button, Chip, Page } from "@/components/ui";
 import { useRequireUser } from "@/components/useRequireUser";
 import { isExpired } from "@/lib/split";
@@ -14,21 +15,23 @@ const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3";
 const H2 = "mb-4 text-sm font-medium uppercase tracking-[0.12em] text-muted";
 
 export default function Feed() {
-  const { ready, user, carts } = useRequireUser();
+  const { ready, user, carts, blockedUserIds } = useRequireUser();
   const router = useRouter();
   const [area, setArea] = useState<Area | "All">("All");
 
   const { mine, open } = useMemo(() => {
     if (!user) return { mine: [], open: [] };
+    const blocked = new Set(blockedUserIds);
     const isMine = (c: (typeof carts)[number]) => c.members.some((m) => m.userId === user.id);
     return {
       mine: carts.filter((c) => isMine(c) && c.status !== "settled"),
       open: carts
         .filter((c) => !isMine(c) && c.status === "open" && !isExpired(c))
+        .filter((c) => !c.members.some((m) => blocked.has(m.userId)))
         .filter((c) => area === "All" || c.area === area)
         .sort((a, b) => +new Date(a.deadline) - +new Date(b.deadline)),
     };
-  }, [carts, user, area]);
+  }, [carts, user, area, blockedUserIds]);
 
   if (!ready || !user) return null;
 
@@ -97,6 +100,10 @@ export default function Feed() {
             </motion.div>
           )}
         </motion.div>
+      </section>
+
+      <section className="mt-10 lg:mt-14">
+        <FeedbackTrigger variant="banner" label="Early tester? Share quick feedback" />
       </section>
 
       <ActionBar className="lg:hidden">

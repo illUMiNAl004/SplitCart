@@ -288,3 +288,39 @@ export function Chip({
 export const Label = ({ children }: { children: React.ReactNode }) => (
   <div className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-muted">{children}</div>
 );
+
+export function ToggleSwitch({
+  checked,
+  onChange,
+  disabled,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={clsx(
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+        checked ? "bg-lime" : "bg-line",
+      )}
+    >
+      <motion.span
+        layout
+        transition={spring}
+        className={clsx(
+          "h-6 w-6 rounded-full shadow-sm",
+          checked ? "ml-auto bg-ink" : "bg-white/90",
+        )}
+      />
+    </button>
+  );
+}

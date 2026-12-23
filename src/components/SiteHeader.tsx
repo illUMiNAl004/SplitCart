@@ -3,37 +3,45 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, RotateCcw, Sparkles } from "lucide-react";
+import { ExternalLink, LogOut, MessageSquarePlus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { FEEDBACK_FORM_URL } from "@/lib/feedback";
 import { isValidPhone } from "@/lib/phone";
 import { setMemberPhone } from "@/lib/repo";
+import { FeedbackSheet } from "./FeedbackTrigger";
 import { PhoneField } from "./PhoneField";
 import { useApp } from "./useApp";
 import { Wordmark } from "./Logo";
-import { Avatar, Button, Label, Sheet, cn } from "./ui";
+import { Avatar, Button, Label, Sheet, ToggleSwitch, cn } from "./ui";
 
 export function SiteHeader() {
-  const { ready, user, carts, setUser, upsertCart, resetDemo } = useApp();
+  const { ready, user, carts, blockedUserIds, setUser, upsertCart, unblockUser, resetDemo } = useApp();
   const router = useRouter();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [phone, setPhone] = useState("");
+  const [shareDefault, setShareDefault] = useState(false);
 
   const openMenu = () => {
     setPhone(user?.phone ?? "");
+    setShareDefault(Boolean(user?.sharePhoneByDefault));
     setMenu(true);
   };
 
-  // update every cart you're in too, so your groups see the new number
+  // Update phone on carts you're in without turning on sharing where you opted out.
   const savePhone = () => {
     if (!user) return;
     const next = phone ? phone : undefined;
-    setUser({ ...user, phone: next });
-    carts
-      .filter((c) => c.members.some((m) => m.userId === user.id))
-      .forEach((c) => upsertCart(setMemberPhone(c, user.id, next)));
+    const nextDefault = Boolean(next && shareDefault);
+    setUser({ ...user, phone: next, sharePhoneByDefault: nextDefault });
+    if (next !== user.phone) {
+      carts
+        .filter((c) => c.members.some((m) => m.userId === user.id))
+        .forEach((c) => upsertCart(setMemberPhone(c, user.id, next)));
+    }
     setMenu(false);
   };
-  const phoneChanged = phone !== (user?.phone ?? "");
+  const phoneChanged = phone !== (user?.phone ?? "") || shareDefault !== Boolean(user?.sharePhoneByDefault);
   const phoneOk = phone === "" || isValidPhone(phone);
 
   const navLink = (href: string, label: string) => (
@@ -57,7 +65,28 @@ export function SiteHeader() {
 
         {ready && user && (
           <div className="flex items-center gap-2">
-            <nav className="mr-2 hidden items-center gap-1 lg:flex">{navLink("/carts", "Browse carts")}</nav>
+            <nav className="mr-1 hidden items-center gap-1 lg:flex">
+              {navLink("/carts", "Browse")}
+              {navLink("/safety", "Safety")}
+              {FEEDBACK_FORM_URL ? (
+                <a
+                  href={FEEDBACK_FORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-lime/30 bg-lime/10 px-3.5 py-1.5 text-sm font-medium text-lime transition-colors hover:bg-lime/20"
+                >
+                  <MessageSquarePlus size={14} /> Feedback
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFeedbackOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-lime/30 bg-lime/10 px-3.5 py-1.5 text-sm font-medium text-lime transition-colors hover:bg-lime/20"
+                >
+                  <MessageSquarePlus size={14} /> Feedback
+                </button>
+              )}
+            </nav>
             <Button
               className="hidden h-10 w-auto px-4 text-[15px] lg:inline-flex"
               onClick={() => router.push("/match")}
@@ -72,21 +101,27 @@ export function SiteHeader() {
 
         {ready && !user && (
           <nav className="flex items-center gap-1">
-            <a
-              href="#how"
+            <Link
+              href="/#how"
               className="hidden rounded-full px-4 py-2 text-[15px] text-white/70 hover:text-white sm:block"
             >
               How it works
-            </a>
-            <a
-              href="#stores"
-              className="hidden rounded-full px-4 py-2 text-[15px] text-white/70 hover:text-white sm:block"
+            </Link>
+            <Link
+              href="/safety"
+              className={cn(
+                "hidden rounded-full px-4 py-2 text-[15px] text-white/70 hover:text-white sm:block",
+                path === "/safety" && "bg-raised text-white",
+              )}
             >
-              Stores
-            </a>
+              Safety
+            </Link>
             <Button
               className="ml-2 h-10 w-auto px-4 text-[15px]"
-              onClick={() => document.getElementById("email")?.focus()}
+              onClick={() => {
+                if (path === "/") document.getElementById("email")?.focus();
+                else router.push("/#signup");
+              }}
             >
               Get started
             </Button>
@@ -101,15 +136,70 @@ export function SiteHeader() {
           </p>
           <Label>Phone (optional)</Label>
           <PhoneField value={phone} onChange={setPhone} />
-          <p className="mt-2 text-sm text-muted">Only people in the same cart can see it.</p>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-raised/70 px-4 py-3">
+            <div>
+              <div className="text-sm font-medium text-white">Auto-share phone</div>
+              <div className="text-xs text-muted">{phone && shareDefault ? "On for new carts" : "Off · per-cart opt-in"}</div>
+            </div>
+            <ToggleSwitch
+              checked={Boolean(phone && shareDefault)}
+              disabled={!phone}
+              onChange={setShareDefault}
+              label="Auto-share phone on new carts"
+            />
+          </div>
           {phoneChanged && (
-            <Button className="mt-3" disabled={!phoneOk} onClick={savePhone}>
-              {phone ? "Save number" : "Remove number"}
+            <Button className="mt-3 h-12 text-base" disabled={!phoneOk} onClick={savePhone}>
+              {phone ? "Save phone settings" : "Remove number"}
             </Button>
           )}
-          <div className="mt-6 space-y-3 border-t border-line pt-6">
+          {blockedUserIds.length > 0 && (
+            <div className="mt-5 flex items-center justify-between rounded-2xl bg-raised px-4 py-3 text-sm">
+              <span className="text-muted">
+                {blockedUserIds.length} blocked {blockedUserIds.length === 1 ? "student" : "students"}
+              </span>
+              <button
+                type="button"
+                onClick={() => blockedUserIds.forEach((id) => unblockUser(id))}
+                className="font-medium text-lime hover:underline"
+              >
+                Unblock all
+              </button>
+            </div>
+          )}
+          <div className="mt-6 space-y-2.5 border-t border-line pt-5">
+            <Link
+              href="/safety"
+              onClick={() => setMenu(false)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-raised px-6 text-base font-semibold text-white transition-colors hover:bg-line"
+            >
+              <ShieldCheck size={18} className="text-lime" /> Safety &amp; privacy
+            </Link>
+            {FEEDBACK_FORM_URL ? (
+              <a
+                href={FEEDBACK_FORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenu(false)}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-raised px-6 text-base font-semibold text-white transition-colors hover:bg-line"
+              >
+                <MessageSquarePlus size={18} /> Send feedback <ExternalLink size={14} className="opacity-70" />
+              </a>
+            ) : (
+              <Button
+                variant="ghost"
+                className="h-12 text-base"
+                onClick={() => {
+                  setMenu(false);
+                  setFeedbackOpen(true);
+                }}
+              >
+                <MessageSquarePlus size={18} /> Send feedback
+              </Button>
+            )}
             <Button
               variant="ghost"
+              className="h-12 text-base"
               onClick={() => {
                 resetDemo();
                 setMenu(false);
@@ -119,6 +209,7 @@ export function SiteHeader() {
             </Button>
             <Button
               variant="danger"
+              className="h-12 text-base"
               onClick={() => {
                 setMenu(false);
                 setUser(null);
@@ -130,6 +221,7 @@ export function SiteHeader() {
           </div>
         </Sheet>
       )}
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </header>
   );
 }

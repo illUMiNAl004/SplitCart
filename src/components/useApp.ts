@@ -1,10 +1,24 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { CARTS_KEY, repo } from "@/lib/repo";
-import type { Cart, User } from "@/lib/types";
+import type { Cart, FeedbackEntry, SafetyReport, User } from "@/lib/types";
 
-type Snapshot = { ready: boolean; user: User | null; carts: Cart[] };
+type Snapshot = {
+  ready: boolean;
+  user: User | null;
+  carts: Cart[];
+  blockedUserIds: string[];
+  reports: SafetyReport[];
+  feedback: FeedbackEntry[];
+};
 
-const SERVER: Snapshot = { ready: false, user: null, carts: [] };
+const SERVER: Snapshot = {
+  ready: false,
+  user: null,
+  carts: [],
+  blockedUserIds: [],
+  reports: [],
+  feedback: [],
+};
 let snap: Snapshot = SERVER;
 const listeners = new Set<() => void>();
 
@@ -17,7 +31,16 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const getSnapshot = () => {
-  if (!snap.ready) snap = { ready: true, user: repo.loadUser(), carts: repo.loadCarts() };
+  if (!snap.ready) {
+    snap = {
+      ready: true,
+      user: repo.loadUser(),
+      carts: repo.loadCarts(),
+      blockedUserIds: repo.loadBlocked(),
+      reports: repo.loadReports(),
+      feedback: repo.loadFeedback(),
+    };
+  }
   return snap;
 };
 
@@ -32,6 +55,33 @@ const actions = {
       : [cart, ...snap.carts];
     repo.saveCarts(carts);
     emit({ carts });
+  },
+  blockUser(userId: string) {
+    if (snap.blockedUserIds.includes(userId)) return;
+    const blockedUserIds = [...snap.blockedUserIds, userId];
+    repo.saveBlocked(blockedUserIds);
+    emit({ blockedUserIds });
+  },
+  unblockUser(userId: string) {
+    const blockedUserIds = snap.blockedUserIds.filter((id) => id !== userId);
+    repo.saveBlocked(blockedUserIds);
+    emit({ blockedUserIds });
+  },
+  addReport(report: SafetyReport) {
+    const reports = [report, ...snap.reports];
+    repo.saveReports(reports);
+    const next: Partial<Snapshot> = { reports };
+    if (report.blocked && !snap.blockedUserIds.includes(report.targetUserId)) {
+      const blockedUserIds = [...snap.blockedUserIds, report.targetUserId];
+      repo.saveBlocked(blockedUserIds);
+      next.blockedUserIds = blockedUserIds;
+    }
+    emit(next);
+  },
+  addFeedback(entry: FeedbackEntry) {
+    const feedback = [entry, ...snap.feedback];
+    repo.saveFeedback(feedback);
+    emit({ feedback });
   },
   resetDemo() {
     localStorage.removeItem(CARTS_KEY);
