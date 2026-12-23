@@ -1,88 +1,100 @@
 "use client";
 
-import { Check, Minus } from "lucide-react";
+import { motion } from "motion/react";
+import { Check, MapPin } from "lucide-react";
 import clsx from "clsx";
-import { COMPARISON_ROWS, COMPETITORS, type MatrixMark } from "@/lib/site";
-import { Card } from "./ui";
+import { ALTERNATIVES } from "@/lib/site";
+import { Avatar } from "./ui";
 
-function Mark({ mark, highlight }: { mark: MatrixMark; highlight?: boolean }) {
-  if (mark.kind === "yes") {
-    return (
-      <span
-        className={clsx(
-          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-          highlight ? "bg-lime text-ink" : "bg-lime/15 text-lime",
-        )}
-      >
-        <Check size={12} strokeWidth={3} /> {mark.label}
-      </span>
-    );
-  }
-  if (mark.kind === "partial") {
-    return (
-      <span className="inline-flex items-center rounded-full bg-[#f5a524]/15 px-2.5 py-1 text-xs font-medium text-[#f5a524]">
-        {mark.label}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted">
-      {mark.label === "No" ? <Minus size={14} /> : mark.label}
-    </span>
-  );
-}
+const CHAT = [
+  { who: "Maya", text: "anyone ordering from target today??" },
+  { who: "Jordan", text: "ordered last night 😭" },
+  { who: "Sam", text: "what's the minimum again" },
+  { who: "Maya", text: "35, i'm at like 10" },
+  { who: "Priya", text: "wait i might need shampoo. tmrw?" },
+  { who: "Maya", text: "nvm just paid the shipping" },
+];
+
+const CART = [
+  { who: "Rose", text: "opened a Target cart", amount: "$14.50" },
+  { who: "Maya", text: "matched, same area", amount: "$24.40" },
+  { who: "You", text: "matched, same area", amount: "$35.90" },
+];
+
+const list = { hidden: {}, shown: { transition: { staggerChildren: 0.45 } } };
+const item = {
+  hidden: { opacity: 0, y: 10 },
+  shown: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 28 } },
+} as const;
+const inView = { initial: "hidden", whileInView: "shown", viewport: { once: true, amount: 0.4 } } as const;
 
 export function ComparisonSection() {
   return (
-    <section id="compare" className="mt-24 scroll-mt-24">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section id="compare" className="mt-28 scroll-mt-24 lg:mt-36">
+      <h2 className="text-3xl font-semibold tracking-tight lg:text-5xl">Why not just use the group chat?</h2>
+      <p className="mt-3 max-w-xl text-lg text-muted">
+        Because it only works if someone you know wants the same store on the same day.
+      </p>
+
+      <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-14">
         <div>
-          <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Why not a group chat?</h2>
-          <p className="mt-1 text-muted">Matching, fee math, and campus safety built in.</p>
+          <h3 className="font-medium text-muted">The group chat</h3>
+          <motion.ul {...inView} variants={list} className="mt-5 space-y-2.5">
+            {CHAT.map((m) => (
+              <motion.li data-reveal key={m.text} variants={item} className="flex items-end gap-2.5">
+                <Avatar name={m.who} size={28} />
+                <span className="rounded-2xl rounded-bl-md bg-raised px-4 py-2.5 text-white/90">{m.text}</span>
+              </motion.li>
+            ))}
+          </motion.ul>
+        </div>
+
+        <div>
+          <h3 className="font-medium text-lime">SplitCart</h3>
+          <motion.ul {...inView} variants={list} className="mt-5">
+            {CART.map((m) => (
+              <motion.li
+                data-reveal
+                key={m.who}
+                variants={item}
+                className="flex items-center gap-3 border-b border-line/60 py-4 first:pt-0"
+              >
+                <Avatar name={m.who} size={36} />
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{m.who}</span> <span className="text-muted">{m.text}</span>
+                </span>
+                <span className="font-medium">{m.amount}</span>
+              </motion.li>
+            ))}
+            <motion.li data-reveal variants={item} className="flex items-center gap-2.5 pt-5 text-lg font-medium text-lime">
+              <Check size={20} strokeWidth={3} className="shrink-0" /> Free shipping, unlocked at $35
+            </motion.li>
+            <motion.li data-reveal variants={item} className="mt-2 flex items-center gap-2.5 text-muted">
+              <MapPin size={18} className="mx-px shrink-0" /> Pickup at Berkshire DC lobby
+            </motion.li>
+          </motion.ul>
         </div>
       </div>
 
-      <Card flush className="mt-8 overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-line/70">
-              <th className="px-5 py-4 text-xs font-medium uppercase tracking-[0.12em] text-muted">Capability</th>
-              {COMPETITORS.map((c) => {
-                const isSC = c.key === "splitcart";
-                return (
-                  <th
-                    key={c.key}
-                    className={clsx(
-                      "px-4 py-4 text-center text-sm font-semibold",
-                      isSC ? "bg-lime/[0.08] text-lime" : "text-white/80",
-                    )}
-                  >
-                    {c.name}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line/60">
-            {COMPARISON_ROWS.map((row) => (
-              <tr key={row.feature}>
-                <td className="px-5 py-4 text-sm font-medium text-white">{row.feature}</td>
-                {COMPETITORS.map((c) => {
-                  const isSC = c.key === "splitcart";
-                  return (
-                    <td
-                      key={c.key}
-                      className={clsx("px-4 py-4 text-center", isSC && "bg-lime/[0.06]")}
-                    >
-                      <Mark mark={row.values[c.key]} highlight={isSC} />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <h3 className="mt-20 text-xl font-semibold">Everything else people try</h3>
+      <dl className="mt-4">
+        {ALTERNATIVES.map((a) => {
+          const us = a.name === "SplitCart";
+          return (
+            <div
+              key={a.name}
+              className={clsx(
+                "grid gap-x-6 gap-y-1 border-t border-line/60 py-4 sm:grid-cols-[1.1fr_1.1fr_2fr]",
+                us && "text-lime",
+              )}
+            >
+              <dt className="font-medium">{a.name}</dt>
+              <dd className={us ? "" : "text-white/90"}>{a.cost}</dd>
+              <dd className={us ? "text-lime/80" : "text-muted"}>{a.catch}</dd>
+            </div>
+          );
+        })}
+      </dl>
     </section>
   );
 }

@@ -26,7 +26,7 @@ To get the demo carts back, open the account menu (top right) and hit "Reset dem
 See `/safety` in the app for the full student-facing breakdown and honest MVP vs. production comparison:
 
 - **Optional phone sharing**: Off by default (`sharePhoneByDefault: false`), per-cart opt-in/out, built-in cart chat alternative, and hidden automatically once a cart settles.
-- **Safer Venmo handoffs**: Host Venmo handles are hidden from non-members, open carts, and settled carts. Hosts attach an order ref at checkout, joiners see a Venmo Purchase Protection reminder, and payments use two-sided confirmation (`unpaid` → `sent` → `confirmed`).
+- **Safer Venmo handoffs**: Host Venmo handles are hidden from non-members, open carts, and settled carts. Hosts attach an order ref at checkout, and payments use two-sided confirmation (`unpaid` → `sent` → `confirmed`).
 - **Public campus handoffs**: Every cart chooses from curated public UMass lobbies, dining commons, or service desks.
 - **Report & block**: Available on every member row; blocking immediately hides phone/chat and excludes them from matches and open carts. Hosts can also remove members while a cart is open.
 
@@ -46,7 +46,7 @@ src/app/            pages (landing, /carts, /match, /carts/[id], /safety, /suppo
 src/components/     UI pieces, comparison/pricing/about sections, feedback/report sheets, useApp
 src/lib/match.ts    matching and ranking (with block filtering)
 src/lib/safety.ts   pickup spots, visibility rules, payment-state helpers
-src/lib/site.ts     business plan pricing, comparison matrix, team, FAQs, optional socials
+src/lib/site.ts     prices, fee split, alternatives, team, FAQs, contact email and socials
 src/lib/feedback.ts Google Form config & early-user question schema
 src/lib/split.ts    who owes what
 src/lib/repo.ts     data layer (localStorage for now)

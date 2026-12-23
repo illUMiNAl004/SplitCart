@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, BadgeCheck, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { AboutSection } from "@/components/AboutSection";
 import { ComparisonSection } from "@/components/ComparisonSection";
 import { FeedbackTrigger } from "@/components/FeedbackTrigger";
 import { PricingSection } from "@/components/PricingSection";
-import { SafetyShowcase } from "@/components/SafetyShowcase";
+import { SafetySection } from "@/components/SafetySection";
+import { RollingMoney } from "@/components/Motion";
 import { useApp } from "@/components/useApp";
 import { PhoneField } from "@/components/PhoneField";
 import { Avatar, Button, Card, Chip, Label, Page, ProgressBar, StoreBadge, spring } from "@/components/ui";
@@ -31,7 +32,7 @@ function HeroDemo() {
   ];
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % steps.length), 1700);
+    const t = setInterval(() => setI((x) => (x + 1) % steps.length), 2400);
     return () => clearInterval(t);
   }, [steps.length]);
   const s = steps[i];
@@ -58,14 +59,7 @@ function HeroDemo() {
         </div>
       </div>
       <div className="mt-6 flex items-end justify-between">
-        <motion.div
-          key={s.total}
-          initial={{ opacity: 0.4 }}
-          animate={{ opacity: 1 }}
-          className="text-4xl font-semibold tracking-tight"
-        >
-          ${s.total.toFixed(2)}
-        </motion.div>
+        <RollingMoney value={s.total} className="text-4xl font-semibold tracking-tight" />
         <div className="text-sm text-muted">free at $35</div>
       </div>
       <div className="mt-3">
@@ -108,21 +102,9 @@ function GhostCard({ storeId, pct, className }: { storeId: string; pct: number; 
 }
 
 const HOW = [
-  {
-    n: "01",
-    t: "Tell us what you're ordering",
-    d: "Pick the store, enter your total and when you want to order. Takes ten seconds.",
-  },
-  {
-    n: "02",
-    t: "Get matched",
-    d: "We pair you with students ordering from the same store, ranked by area and timing. Together you hit free shipping.",
-  },
-  {
-    n: "03",
-    t: "Chat, order, Venmo",
-    d: "Coordinate in chat at a public spot. Venmo unlocks after checkout.",
-  },
+  { t: "Say what you're buying", d: "Pick the store, your total and when you want to order." },
+  { t: "Get matched", d: "We find students near you ordering from the same store around the same time." },
+  { t: "Split it", d: "One person orders. You pay them back on Venmo and pick up your stuff in a lobby." },
 ];
 
 export default function Landing() {
@@ -169,7 +151,7 @@ export default function Landing() {
     setTimeout(() => document.getElementById("email")?.focus(), 400);
   };
 
-  if (!ready || user) return null;
+  if (user) return null;
 
   if (step === "profile")
     return (
@@ -182,7 +164,7 @@ export default function Landing() {
         >
           <Card className="lg:p-10">
             <h1 className="text-4xl font-semibold tracking-tight">Quick setup</h1>
-            <p className="mt-2 text-muted">{email} · demo build, no email is sent</p>
+            <p className="mt-2 text-muted">{email} · this is a demo, nothing gets sent</p>
 
             <div className="mt-8 space-y-6">
               <div>
@@ -211,7 +193,7 @@ export default function Landing() {
               <div>
                 <Label>Phone (optional)</Label>
                 <PhoneField value={phone} onChange={setPhone} />
-                <p className="mt-2 text-sm text-muted">Private by default. Opt in per cart.</p>
+                <p className="mt-2 text-sm text-muted">Hidden unless you share it with a cart.</p>
               </div>
               <div>
                 <Label>Where you live</Label>
@@ -231,9 +213,9 @@ export default function Landing() {
                   className="h-4 w-4 shrink-0 accent-[#c9f24b]"
                 />
                 <span className="text-muted">
-                  <span className="text-white">Public spots</span> · private info · verify before paying.{" "}
+                  I&apos;ll meet in public spots and check the order number before I pay.{" "}
                   <Link href="/safety" className="text-lime underline-offset-2 hover:underline">
-                    Safety →
+                    How we keep it safe
                   </Link>
                 </span>
               </label>
@@ -256,18 +238,15 @@ export default function Landing() {
     <Page className="pb-16 lg:pb-16">
       {/* hero */}
       <section className="grid items-center gap-12 pt-10 lg:min-h-[calc(100dvh-72px)] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:pb-16 lg:pt-0">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-muted">
-            <BadgeCheck size={15} className="text-lime" /> UMass · .edu only
-          </span>
-          <h1 className="mt-6 text-[44px] font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+        <div className="rise">
+          <h1 className="text-[44px] font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
             Free shipping,
             <br />
             <span className="text-lime">together.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-snug text-muted lg:text-xl">
-            Get matched with students on campus ordering from the same store. Hit the free-shipping minimum together and
-            skip the fee.
+            SplitCart matches you with UMass students ordering from the same store, so you hit the free-shipping minimum
+            together.
           </p>
 
           <div id="signup" className="mt-10 max-w-xl">
@@ -287,107 +266,62 @@ export default function Landing() {
                 Continue <ArrowRight size={18} />
               </Button>
             </div>
-            <p className="mt-3 text-sm text-muted">.edu email · demo build (no email sent).</p>
+            <p className="mt-3 text-sm text-muted">Any .edu works. This is a demo, so we won&apos;t email you.</p>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...spring, delay: 0.1 }}
-          className="relative mx-auto w-full max-w-md lg:max-w-none"
-        >
-          <div className="pointer-events-none absolute -inset-10 rounded-full bg-lime/10 blur-3xl" />
+        <div className="rise relative mx-auto w-full max-w-md [animation-delay:120ms] lg:max-w-none">
           <div className="relative sm:py-16">
             <GhostCard storeId="hm" pct={0.84} className="-top-2 right-0 rotate-[4deg] opacity-60" />
             <GhostCard storeId="sephora" pct={1} className="-bottom-2 left-0 -rotate-[3deg] opacity-60" />
             <HeroDemo />
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* how it works */}
       <section id="how" className="mt-24 scroll-mt-24 lg:mt-8">
-        <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">How it works</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {HOW.map((h) => (
-            <Card key={h.n} className="lg:p-7">
-              <div className="text-sm font-semibold text-lime">{h.n}</div>
-              <div className="mt-3 text-xl font-semibold">{h.t}</div>
+        <h2 className="sr-only">How it works</h2>
+        <ol className="grid gap-8 border-t border-line/60 pt-8 md:grid-cols-3 md:gap-12">
+          {HOW.map((h, k) => (
+            <li key={h.t}>
+              <div className="text-xl font-semibold">
+                <span className="text-lime">{k + 1}.</span> {h.t}
+              </div>
               <p className="mt-2 text-muted">{h.d}</p>
-            </Card>
+            </li>
           ))}
-        </div>
-      </section>
-
-      {/* savings example (matches Business Plan p. 6 unit economics) */}
-      <section className="mt-24 grid items-center gap-10 lg:grid-cols-2">
-        <div>
-          <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Five students, one pooled order.</h2>
-          <p className="mt-4 max-w-md text-lg text-muted">
-            Ordering alone, each pays $5.99 to ship a $10.40 basket. Pooled together, free shipping unlocks — even with
-            the planned $0.99 fee, everyone saves 83%.
-          </p>
-        </div>
-        <Card className="space-y-3 lg:p-8">
-          <div className="flex justify-between text-muted">
-            <span>Separate shipping (5 × $5.99)</span>
-            <span>$29.95</span>
-          </div>
-          <div className="flex justify-between text-muted">
-            <span>Pooled shipping ($52.00 cart)</span>
-            <span className="text-white">$0.00</span>
-          </div>
-          <div className="flex justify-between text-muted">
-            <span>Planned platform fee (5 × $0.99)</span>
-            <span>$4.95</span>
-          </div>
-          <div className="flex items-end justify-between border-t border-line pt-4">
-            <div>
-              <div className="text-lg font-semibold">Saved per student</div>
-              <div className="text-xs text-muted">$0 fee during UMass pilot</div>
-            </div>
-            <span className="text-4xl font-semibold tracking-tight text-lime">$5.00</span>
-          </div>
-        </Card>
+        </ol>
       </section>
 
       <ComparisonSection />
 
-      {/* stores */}
-      <section id="stores" className="mt-24 scroll-mt-24">
-        <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Stores you can pool</h2>
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section id="stores" className="mt-28 scroll-mt-24 lg:mt-36">
+        <h2 className="text-3xl font-semibold tracking-tight lg:text-5xl">Stores you can pool</h2>
+        <ul className="mt-8 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:gap-x-12">
           {STORES.map((s) => (
-            <Card key={s.id} className="flex flex-col items-center gap-3 py-6">
-              <StoreBadge store={s} size={48} />
-              <div className="font-medium">{s.name}</div>
-              <div className="-mt-2 text-sm text-muted">free at ${s.freeShippingAt}</div>
-            </Card>
+            <li key={s.id} className="flex items-center gap-3 border-t border-line/60 py-5">
+              <StoreBadge store={s} size={40} />
+              <div>
+                <div className="font-medium">{s.name}</div>
+                <div className="text-sm text-muted">free at ${s.freeShippingAt}</div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
+        <p className="text-sm text-muted">
+          US minimums, checked December 2026. H&amp;M&apos;s is for free member accounts, Sephora&apos;s is for guests. SplitCart isn&apos;t affiliated
+          with any of these stores.
+        </p>
       </section>
 
       <PricingSection />
 
-      {/* safety */}
-      <section id="safety" className="mt-24 scroll-mt-24">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Safe by default</h2>
-            <p className="mt-1 text-muted">Tap to preview how SplitCart protects you.</p>
-          </div>
-          <Link href="/safety" className="shrink-0 text-sm font-medium text-lime underline-offset-4 hover:underline">
-            Safety matrix →
-          </Link>
-        </div>
-        <SafetyShowcase />
-      </section>
+      <SafetySection />
 
       <AboutSection />
 
       {/* cta */}
-      <section className="mt-24 flex flex-col items-start justify-between gap-6 rounded-card bg-lime p-8 text-ink sm:p-10 lg:flex-row lg:items-center lg:p-14">
+      <section className="mt-28 flex flex-col items-start justify-between gap-6 rounded-card bg-lime p-8 text-ink sm:p-10 lg:flex-row lg:items-center lg:p-14">
         <h2 className="max-w-xl text-3xl font-semibold leading-tight tracking-tight lg:text-4xl">
           Your next order doesn&apos;t need a shipping fee.
         </h2>
@@ -397,7 +331,7 @@ export default function Landing() {
       </section>
 
       <section className="mt-6">
-        <FeedbackTrigger variant="banner" label="Early tester? Share 30-sec feedback" />
+        <FeedbackTrigger variant="banner" label="Tried it? Tell us what to fix" />
       </section>
 
       <footer className="mt-12 flex flex-col justify-between gap-3 border-t border-line/50 pt-8 text-sm text-muted sm:flex-row sm:items-center">

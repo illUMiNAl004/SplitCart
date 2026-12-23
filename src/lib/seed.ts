@@ -75,11 +75,11 @@ export function seedCarts(): Cart[] {
       status: "open",
       members: [
         m("u-alex", "Alex", "alex-j", 24.99, "Basic tees x2", true),
-        m("u-jordan", "Jordan", "jordanlee", 17.99, "Beanie", false),
-        m("u-priya", "Priya", "priya-s", 12, "Socks pack", false),
+        m("u-jordan", "Jordan", "jordanlee", 9.99, "Beanie", false),
+        m("u-priya", "Priya", "priya-s", 5.99, "Socks pack", false),
       ],
       messages: [
-        msg("msg-3", "u-alex", "Alex", "Planning to order tonight once we hit $60. Pickup at Franklin DC lobby.", 2),
+        msg("msg-3", "u-alex", "Alex", "Planning to order tonight once we hit $50. Pickup at Franklin DC lobby.", 2),
       ],
       createdAt: ago(3),
     },

@@ -144,7 +144,7 @@ export function FeedbackTrigger({
           </div>
           <div className="text-left">
             <div className="text-sm font-semibold text-white">{label}</div>
-            <div className="text-xs text-muted">{FEEDBACK_FORM_URL ? "Google Form · 1 min" : "4 quick taps · 30 sec"}</div>
+            <div className="text-xs text-muted">{FEEDBACK_FORM_URL ? "4 quick questions" : "4 quick taps · 30 sec"}</div>
           </div>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-lime/15 px-3.5 py-1.5 text-xs font-semibold text-lime">

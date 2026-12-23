@@ -284,7 +284,7 @@ export default function CartDetail() {
               <ShieldCheck size={14} />
               {cart.orderRef ? `Verified: ${cart.orderRef}` : "Check order # first"}
             </span>
-            <span className="text-muted">Purchase Protection</span>
+            <span className="text-muted">Pay the exact amount</span>
           </div>
           <motion.a
             whileTap={{ scale: 0.97 }}
@@ -494,7 +494,7 @@ export default function CartDetail() {
                   {pending === 0
                     ? "All payments confirmed."
                     : awaitingConfirm > 0
-                      ? `${awaitingConfirm} marked sent — tap "Confirm?"`
+                      ? `${awaitingConfirm} marked sent. Tap "Confirm?"`
                       : `${pending} unpaid.`}
                 </p>
               )}

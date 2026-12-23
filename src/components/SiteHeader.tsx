@@ -115,6 +115,12 @@ export function SiteHeader() {
               Pricing
             </Link>
             <Link
+              href="/#about"
+              className="hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white md:block"
+            >
+              About
+            </Link>
+            <Link
               href="/safety"
               className={cn(
                 "hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white sm:block",

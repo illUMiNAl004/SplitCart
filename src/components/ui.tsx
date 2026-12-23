@@ -273,6 +273,7 @@ export function Chip({
 }) {
   return (
     <motion.button
+      type="button"
       whileTap={{ scale: 0.95 }}
       onClick={onClick}
       className={clsx(
