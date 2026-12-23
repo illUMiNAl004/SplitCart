@@ -1,6 +1,6 @@
 import { defaultPickupSpot, isPaymentConfirmed } from "./safety";
 import { seedCarts } from "./seed";
-import type { Area, Cart, CartMessage, FeedbackEntry, Member, SafetyReport, User } from "./types";
+import type { Area, Cart, CartMessage, FeedbackEntry, Member, SafetyReport, SupportTicket, User } from "./types";
 
 // localStorage for now. Swap `repo` for a Supabase version with the same shape.
 export interface Repo {
@@ -14,6 +14,8 @@ export interface Repo {
   saveReports(reports: SafetyReport[]): void;
   loadFeedback(): FeedbackEntry[];
   saveFeedback(entries: FeedbackEntry[]): void;
+  loadTickets(): SupportTicket[];
+  saveTickets(tickets: SupportTicket[]): void;
 }
 
 const USER_KEY = "splitcart:user";
@@ -21,6 +23,7 @@ export const CARTS_KEY = "splitcart:carts:v3";
 const BLOCKED_KEY = "splitcart:blocked:v1";
 const REPORTS_KEY = "splitcart:reports:v1";
 const FEEDBACK_KEY = "splitcart:feedback:v1";
+const TICKETS_KEY = "splitcart:tickets:v1";
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -72,6 +75,12 @@ const localRepo: Repo = {
   },
   saveFeedback(entries) {
     localStorage.setItem(FEEDBACK_KEY, JSON.stringify(entries));
+  },
+  loadTickets() {
+    return readJson<SupportTicket[]>(TICKETS_KEY, []);
+  },
+  saveTickets(tickets) {
+    localStorage.setItem(TICKETS_KEY, JSON.stringify(tickets));
   },
 };
 
@@ -225,4 +234,8 @@ export function makeReport(input: Omit<SafetyReport, "id" | "createdAt">): Safet
 
 export function makeFeedback(input: Omit<FeedbackEntry, "id" | "createdAt">): FeedbackEntry {
   return { ...input, id: `f-${uid()}`, createdAt: new Date().toISOString() };
+}
+
+export function makeSupportTicket(input: Omit<SupportTicket, "id" | "createdAt">): SupportTicket {
+  return { ...input, id: `t-${uid()}`, createdAt: new Date().toISOString() };
 }

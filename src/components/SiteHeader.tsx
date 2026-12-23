@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ExternalLink, LogOut, MessageSquarePlus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { ExternalLink, LifeBuoy, LogOut, MessageSquarePlus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { FEEDBACK_FORM_URL } from "@/lib/feedback";
 import { isValidPhone } from "@/lib/phone";
 import { setMemberPhone } from "@/lib/repo";
@@ -68,6 +68,7 @@ export function SiteHeader() {
             <nav className="mr-1 hidden items-center gap-1 lg:flex">
               {navLink("/carts", "Browse")}
               {navLink("/safety", "Safety")}
+              {navLink("/support", "Support")}
               {FEEDBACK_FORM_URL ? (
                 <a
                   href={FEEDBACK_FORM_URL}
@@ -102,19 +103,34 @@ export function SiteHeader() {
         {ready && !user && (
           <nav className="flex items-center gap-1">
             <Link
-              href="/#how"
-              className="hidden rounded-full px-4 py-2 text-[15px] text-white/70 hover:text-white sm:block"
+              href="/#compare"
+              className="hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white md:block"
             >
-              How it works
+              Compare
+            </Link>
+            <Link
+              href="/#pricing"
+              className="hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white md:block"
+            >
+              Pricing
             </Link>
             <Link
               href="/safety"
               className={cn(
-                "hidden rounded-full px-4 py-2 text-[15px] text-white/70 hover:text-white sm:block",
+                "hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white sm:block",
                 path === "/safety" && "bg-raised text-white",
               )}
             >
               Safety
+            </Link>
+            <Link
+              href="/support"
+              className={cn(
+                "hidden rounded-full px-3.5 py-2 text-[15px] text-white/70 hover:text-white sm:block",
+                path === "/support" && "bg-raised text-white",
+              )}
+            >
+              Support
             </Link>
             <Button
               className="ml-2 h-10 w-auto px-4 text-[15px]"
@@ -174,6 +190,13 @@ export function SiteHeader() {
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-raised px-6 text-base font-semibold text-white transition-colors hover:bg-line"
             >
               <ShieldCheck size={18} className="text-lime" /> Safety &amp; privacy
+            </Link>
+            <Link
+              href="/support"
+              onClick={() => setMenu(false)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-raised px-6 text-base font-semibold text-white transition-colors hover:bg-line"
+            >
+              <LifeBuoy size={18} className="text-lime" /> Help &amp; support
             </Link>
             {FEEDBACK_FORM_URL ? (
               <a

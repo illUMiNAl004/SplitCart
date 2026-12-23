@@ -642,9 +642,14 @@ export default function CartDetail() {
               <section className="mt-6">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="text-xs font-medium uppercase tracking-[0.12em] text-muted">Contacts</div>
-                  <Link href="/safety" className="text-xs font-medium text-lime hover:underline">
-                    Safety
-                  </Link>
+                  <div className="flex items-center gap-3 text-xs font-medium">
+                    <Link href="/safety" className="text-lime hover:underline">
+                      Safety
+                    </Link>
+                    <Link href="/support" className="text-muted hover:text-white">
+                      Need help?
+                    </Link>
+                  </div>
                 </div>
                 <Card className="space-y-4">
                   {cart.status === "settled" ? (

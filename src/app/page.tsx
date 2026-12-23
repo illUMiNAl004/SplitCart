@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, BadgeCheck, MapPin } from "lucide-react";
+import { AboutSection } from "@/components/AboutSection";
+import { ComparisonSection } from "@/components/ComparisonSection";
 import { FeedbackTrigger } from "@/components/FeedbackTrigger";
+import { PricingSection } from "@/components/PricingSection";
 import { SafetyShowcase } from "@/components/SafetyShowcase";
 import { useApp } from "@/components/useApp";
 import { PhoneField } from "@/components/PhoneField";
@@ -317,30 +320,39 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* savings example */}
+      {/* savings example (matches Business Plan p. 6 unit economics) */}
       <section className="mt-24 grid items-center gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Five students, one H&amp;M order.</h2>
+          <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Five students, one pooled order.</h2>
           <p className="mt-4 max-w-md text-lg text-muted">
-            Ordering alone, each of them pays $6.99 to ship a $10 basket. Pooled into one cart, the order clears the
-            minimum and shipping disappears.
+            Ordering alone, each pays $5.99 to ship a $10.40 basket. Pooled together, free shipping unlocks — even with
+            the planned $0.99 fee, everyone saves 83%.
           </p>
         </div>
         <Card className="space-y-3 lg:p-8">
           <div className="flex justify-between text-muted">
-            <span>Five separate orders</span>
-            <span>$52.00 + $34.95 shipping</span>
+            <span>Separate shipping (5 × $5.99)</span>
+            <span>$29.95</span>
           </div>
           <div className="flex justify-between text-muted">
-            <span>One SplitCart order</span>
-            <span>$52.00 + free shipping</span>
+            <span>Pooled shipping ($52.00 cart)</span>
+            <span className="text-white">$0.00</span>
+          </div>
+          <div className="flex justify-between text-muted">
+            <span>Planned platform fee (5 × $0.99)</span>
+            <span>$4.95</span>
           </div>
           <div className="flex items-end justify-between border-t border-line pt-4">
-            <span className="text-lg font-semibold">Group saves</span>
-            <span className="text-4xl font-semibold tracking-tight text-lime">$34.95</span>
+            <div>
+              <div className="text-lg font-semibold">Saved per student</div>
+              <div className="text-xs text-muted">$0 fee during UMass pilot</div>
+            </div>
+            <span className="text-4xl font-semibold tracking-tight text-lime">$5.00</span>
           </div>
         </Card>
       </section>
+
+      <ComparisonSection />
 
       {/* stores */}
       <section id="stores" className="mt-24 scroll-mt-24">
@@ -356,6 +368,8 @@ export default function Landing() {
         </div>
       </section>
 
+      <PricingSection />
+
       {/* safety */}
       <section id="safety" className="mt-24 scroll-mt-24">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -369,6 +383,8 @@ export default function Landing() {
         </div>
         <SafetyShowcase />
       </section>
+
+      <AboutSection />
 
       {/* cta */}
       <section className="mt-24 flex flex-col items-start justify-between gap-6 rounded-card bg-lime p-8 text-ink sm:p-10 lg:flex-row lg:items-center lg:p-14">
@@ -385,10 +401,22 @@ export default function Landing() {
       </section>
 
       <footer className="mt-12 flex flex-col justify-between gap-3 border-t border-line/50 pt-8 text-sm text-muted sm:flex-row sm:items-center">
-        <span>© 2026 SplitCart · Made at UMass Amherst</span>
+        <span>© 2026 SplitCart · Save together, deliver together.</span>
         <div className="flex flex-wrap items-center gap-5">
+          <a href="#compare" className="transition-colors hover:text-white">
+            Compare
+          </a>
+          <a href="#pricing" className="transition-colors hover:text-white">
+            Pricing
+          </a>
           <Link href="/safety" className="transition-colors hover:text-white">
             Safety
+          </Link>
+          <a href="#about" className="transition-colors hover:text-white">
+            About
+          </a>
+          <Link href="/support" className="transition-colors hover:text-white">
+            Support
           </Link>
           <FeedbackTrigger label="Feedback" />
         </div>

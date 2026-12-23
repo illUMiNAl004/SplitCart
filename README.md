@@ -42,10 +42,11 @@ Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_FEEDBACK_FORM_URL` to y
 ## Project layout
 
 ```
-src/app/            pages (landing, /carts, /match, /carts/[id], /safety)
-src/components/     UI pieces, feedback/report sheets, and the useApp store hook
+src/app/            pages (landing, /carts, /match, /carts/[id], /safety, /support)
+src/components/     UI pieces, comparison/pricing/about sections, feedback/report sheets, useApp
 src/lib/match.ts    matching and ranking (with block filtering)
 src/lib/safety.ts   pickup spots, visibility rules, payment-state helpers
+src/lib/site.ts     business plan pricing, comparison matrix, team, FAQs, optional socials
 src/lib/feedback.ts Google Form config & early-user question schema
 src/lib/split.ts    who owes what
 src/lib/repo.ts     data layer (localStorage for now)
