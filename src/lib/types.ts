@@ -84,3 +84,11 @@ export type FeedbackEntry = {
   page: string;
   createdAt: string;
 };
+
+export type SupportTicket = {
+  id: string;
+  cartId?: string;
+  reason: string;
+  details: string;
+  createdAt: string;
+};

@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { CARTS_KEY, repo } from "@/lib/repo";
-import type { Cart, FeedbackEntry, SafetyReport, User } from "@/lib/types";
+import type { Cart, FeedbackEntry, SafetyReport, SupportTicket, User } from "@/lib/types";
 
 type Snapshot = {
   ready: boolean;
@@ -9,6 +9,7 @@ type Snapshot = {
   blockedUserIds: string[];
   reports: SafetyReport[];
   feedback: FeedbackEntry[];
+  tickets: SupportTicket[];
 };
 
 const SERVER: Snapshot = {
@@ -18,6 +19,7 @@ const SERVER: Snapshot = {
   blockedUserIds: [],
   reports: [],
   feedback: [],
+  tickets: [],
 };
 let snap: Snapshot = SERVER;
 const listeners = new Set<() => void>();
@@ -39,6 +41,7 @@ const getSnapshot = () => {
       blockedUserIds: repo.loadBlocked(),
       reports: repo.loadReports(),
       feedback: repo.loadFeedback(),
+      tickets: repo.loadTickets(),
     };
   }
   return snap;
@@ -82,6 +85,11 @@ const actions = {
     const feedback = [entry, ...snap.feedback];
     repo.saveFeedback(feedback);
     emit({ feedback });
+  },
+  addTicket(ticket: SupportTicket) {
+    const tickets = [ticket, ...snap.tickets];
+    repo.saveTickets(tickets);
+    emit({ tickets });
   },
   resetDemo() {
     localStorage.removeItem(CARTS_KEY);
