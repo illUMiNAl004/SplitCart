@@ -1,5 +1,6 @@
+import { defaultPickupSpot, isPaymentConfirmed } from "./safety";
 import { seedCarts } from "./seed";
-import type { Area, Cart, Member, User } from "./types";
+import type { Area, Cart, CartMessage, FeedbackEntry, Member, SafetyReport, User } from "./types";
 
 // localStorage for now. Swap `repo` for a Supabase version with the same shape.
 export interface Repo {
@@ -7,15 +8,32 @@ export interface Repo {
   saveUser(user: User | null): void;
   loadCarts(): Cart[];
   saveCarts(carts: Cart[]): void;
+  loadBlocked(): string[];
+  saveBlocked(ids: string[]): void;
+  loadReports(): SafetyReport[];
+  saveReports(reports: SafetyReport[]): void;
+  loadFeedback(): FeedbackEntry[];
+  saveFeedback(entries: FeedbackEntry[]): void;
 }
 
 const USER_KEY = "splitcart:user";
-export const CARTS_KEY = "splitcart:carts:v2";
+export const CARTS_KEY = "splitcart:carts:v3";
+const BLOCKED_KEY = "splitcart:blocked:v1";
+const REPORTS_KEY = "splitcart:reports:v1";
+const FEEDBACK_KEY = "splitcart:feedback:v1";
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const localRepo: Repo = {
   loadUser() {
-    const raw = localStorage.getItem(USER_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
+    return readJson<User | null>(USER_KEY, null);
   },
   saveUser(user) {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -23,13 +41,37 @@ const localRepo: Repo = {
   },
   loadCarts() {
     const raw = localStorage.getItem(CARTS_KEY);
-    if (raw) return JSON.parse(raw) as Cart[];
+    if (raw) {
+      try {
+        return JSON.parse(raw) as Cart[];
+      } catch {
+        // fall through to re-seed
+      }
+    }
     const seeded = seedCarts();
     localStorage.setItem(CARTS_KEY, JSON.stringify(seeded));
     return seeded;
   },
   saveCarts(carts) {
     localStorage.setItem(CARTS_KEY, JSON.stringify(carts));
+  },
+  loadBlocked() {
+    return readJson<string[]>(BLOCKED_KEY, []);
+  },
+  saveBlocked(ids) {
+    localStorage.setItem(BLOCKED_KEY, JSON.stringify(ids));
+  },
+  loadReports() {
+    return readJson<SafetyReport[]>(REPORTS_KEY, []);
+  },
+  saveReports(reports) {
+    localStorage.setItem(REPORTS_KEY, JSON.stringify(reports));
+  },
+  loadFeedback() {
+    return readJson<FeedbackEntry[]>(FEEDBACK_KEY, []);
+  },
+  saveFeedback(entries) {
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(entries));
   },
 };
 
@@ -40,6 +82,7 @@ export const repo: Repo = localRepo;
 export type NewCartInput = {
   storeId: string;
   area: Area;
+  pickupSpot?: string;
   deadline: string;
   minPeople?: number;
   itemsTotal: number;
@@ -48,16 +91,21 @@ export type NewCartInput = {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const asMember = (user: User, itemsTotal: number, itemsNote?: string, paid = false): Member => ({
-  userId: user.id,
-  name: user.name,
-  venmo: user.venmo,
-  phone: user.phone,
-  itemsTotal,
-  itemsNote,
-  paid,
-  joinedAt: new Date().toISOString(),
-});
+const asMember = (user: User, itemsTotal: number, itemsNote?: string, isHost = false): Member => {
+  const sharePhone = Boolean(user.sharePhoneByDefault && user.phone);
+  return {
+    userId: user.id,
+    name: user.name,
+    venmo: user.venmo,
+    phone: user.phone,
+    sharePhone,
+    itemsTotal,
+    itemsNote,
+    paid: isHost,
+    paymentState: isHost ? "confirmed" : "unpaid",
+    joinedAt: new Date().toISOString(),
+  };
+};
 
 export function createCart(user: User, input: NewCartInput): Cart {
   return {
@@ -65,10 +113,12 @@ export function createCart(user: User, input: NewCartInput): Cart {
     storeId: input.storeId,
     hostId: user.id,
     area: input.area,
+    pickupSpot: input.pickupSpot?.trim() || defaultPickupSpot(input.area),
     deadline: input.deadline,
     minPeople: input.minPeople ?? 2,
     status: "open",
     members: [asMember(user, input.itemsTotal, input.itemsNote, true)],
+    messages: [],
     createdAt: new Date().toISOString(),
   };
 }
@@ -88,29 +138,91 @@ export const leaveCart = (cart: Cart, userId: string): Cart => ({
   members: cart.members.filter((m) => m.userId !== userId),
 });
 
-export const placeOrder = (cart: Cart, finalTax: number, finalShipping: number): Cart => ({
+export const placeOrder = (cart: Cart, finalTax: number, finalShipping: number, orderRef?: string): Cart => ({
   ...cart,
   status: "ordered",
   finalTax,
   finalShipping,
+  orderRef: orderRef?.trim() || undefined,
 });
 
 export const markArrived = (cart: Cart): Cart => ({
   ...cart,
-  status: cart.members.every((m) => m.paid) ? "settled" : "arrived",
+  status: cart.members.every((m) => isPaymentConfirmed(m)) ? "settled" : "arrived",
 });
 
-export function setPaid(cart: Cart, userId: string, paid: boolean): Cart {
-  const members = cart.members.map((m) => (m.userId === userId ? { ...m, paid } : m));
-  const allPaid = members.every((m) => m.paid);
+// Joiner declares payment was sent; host must still confirm before settlement.
+export function markPaymentSent(cart: Cart, userId: string): Cart {
   return {
     ...cart,
-    members,
-    status: allPaid && cart.status === "arrived" ? "settled" : cart.status,
+    members: cart.members.map((m) =>
+      m.userId === userId && m.userId !== cart.hostId ? { ...m, paid: false, paymentState: "sent" } : m,
+    ),
   };
 }
 
+export function resetPaymentUnpaid(cart: Cart, userId: string): Cart {
+  return {
+    ...cart,
+    members: cart.members.map((m) =>
+      m.userId === userId && m.userId !== cart.hostId ? { ...m, paid: false, paymentState: "unpaid" } : m,
+    ),
+  };
+}
+
+export function confirmPayment(cart: Cart, userId: string, confirmed: boolean): Cart {
+  const members = cart.members.map((m) =>
+    m.userId === userId ? { ...m, paid: confirmed, paymentState: confirmed ? ("confirmed" as const) : ("unpaid" as const) } : m,
+  );
+  const allConfirmed = members.every((m) => isPaymentConfirmed(m));
+  return {
+    ...cart,
+    members,
+    status: allConfirmed && cart.status === "arrived" ? "settled" : cart.status,
+  };
+}
+
+// Keep alias for compatibility if anything imports setPaid.
+export const setPaid = confirmPayment;
+
 export const setMemberPhone = (cart: Cart, userId: string, phone: string | undefined): Cart => ({
   ...cart,
-  members: cart.members.map((m) => (m.userId === userId ? { ...m, phone } : m)),
+  members: cart.members.map((m) =>
+    m.userId === userId ? { ...m, phone, sharePhone: phone ? m.sharePhone : false } : m,
+  ),
 });
+
+export const setMemberPhoneSharing = (
+  cart: Cart,
+  userId: string,
+  sharePhone: boolean,
+  phone?: string,
+): Cart => ({
+  ...cart,
+  members: cart.members.map((m) => {
+    if (m.userId !== userId) return m;
+    const nextPhone = phone !== undefined ? phone || undefined : m.phone;
+    return { ...m, phone: nextPhone, sharePhone: Boolean(sharePhone && nextPhone) };
+  }),
+});
+
+export function addCartMessage(cart: Cart, user: Pick<User, "id" | "name">, text: string): Cart {
+  const trimmed = text.trim();
+  if (!trimmed) return cart;
+  const msg: CartMessage = {
+    id: `m-${uid()}`,
+    userId: user.id,
+    name: user.name,
+    text: trimmed,
+    createdAt: new Date().toISOString(),
+  };
+  return { ...cart, messages: [...(cart.messages ?? []), msg] };
+}
+
+export function makeReport(input: Omit<SafetyReport, "id" | "createdAt">): SafetyReport {
+  return { ...input, id: `r-${uid()}`, createdAt: new Date().toISOString() };
+}
+
+export function makeFeedback(input: Omit<FeedbackEntry, "id" | "createdAt">): FeedbackEntry {
+  return { ...input, id: `f-${uid()}`, createdAt: new Date().toISOString() };
+}

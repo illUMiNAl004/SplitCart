@@ -26,14 +26,21 @@ export function fmtIn(ms: number) {
 // Same store only. Ranked by: same area (+3), your items unlock free
 // shipping (+2), orders within 2h of when you want (+2), already has free
 // shipping (+1). Ties go to the soonest deadline.
-export function findMatches(carts: Cart[], user: User, req: MatchRequest, now = Date.now()): Match[] {
+export function findMatches(
+  carts: Cart[],
+  user: User,
+  req: MatchRequest,
+  now = Date.now(),
+  blockedUserIds: string[] = [],
+): Match[] {
+  const blocked = new Set(blockedUserIds);
   return carts
     .filter(
       (c) =>
         c.storeId === req.storeId &&
         c.status === "open" &&
         !isExpired(c, now) &&
-        !c.members.some((m) => m.userId === user.id),
+        !c.members.some((m) => m.userId === user.id || blocked.has(m.userId)),
     )
     .map((cart) => {
       const store = storeById(cart.storeId);
@@ -70,8 +77,19 @@ export function findMatches(carts: Cart[], user: User, req: MatchRequest, now = 
     .sort((a, b) => b.score - a.score || +new Date(a.cart.deadline) - +new Date(b.cart.deadline));
 }
 
-export const openCountFor = (carts: Cart[], storeId: string, userId: string, now = Date.now()) =>
-  carts.filter(
+export const openCountFor = (
+  carts: Cart[],
+  storeId: string,
+  userId: string,
+  now = Date.now(),
+  blockedUserIds: string[] = [],
+) => {
+  const blocked = new Set(blockedUserIds);
+  return carts.filter(
     (c) =>
-      c.storeId === storeId && c.status === "open" && !isExpired(c, now) && !c.members.some((m) => m.userId === userId),
+      c.storeId === storeId &&
+      c.status === "open" &&
+      !isExpired(c, now) &&
+      !c.members.some((m) => m.userId === userId || blocked.has(m.userId)),
   ).length;
+};

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, BadgeCheck, MapPin } from "lucide-react";
+import { FeedbackTrigger } from "@/components/FeedbackTrigger";
+import { SafetyShowcase } from "@/components/SafetyShowcase";
 import { useApp } from "@/components/useApp";
 import { PhoneField } from "@/components/PhoneField";
 import { Avatar, Button, Card, Chip, Label, Page, ProgressBar, StoreBadge, spring } from "@/components/ui";
@@ -114,8 +117,8 @@ const HOW = [
   },
   {
     n: "03",
-    t: "Text, order, Venmo",
-    d: "See each other's numbers to sort out the handoff. The host checks out once and you Venmo your exact share.",
+    t: "Chat, order, Venmo",
+    d: "Coordinate in chat at a public spot. Venmo unlocks after checkout.",
   },
 ];
 
@@ -128,13 +131,15 @@ export default function Landing() {
   const [venmo, setVenmo] = useState("");
   const [phone, setPhone] = useState("");
   const [area, setArea] = useState<Area>("Southwest");
+  const [acceptedSafety, setAcceptedSafety] = useState(false);
 
   useEffect(() => {
     if (ready && user) router.replace("/carts");
   }, [ready, user, router]);
 
   const emailOk = EDU.test(email.trim());
-  const profileOk = name.trim().length > 0 && venmo.trim().length > 1 && (phone === "" || isValidPhone(phone));
+  const profileOk =
+    name.trim().length > 0 && venmo.trim().length > 1 && (phone === "" || isValidPhone(phone)) && acceptedSafety;
 
   const goProfile = () => {
     if (!emailOk) return;
@@ -149,6 +154,8 @@ export default function Landing() {
       name: name.trim(),
       venmo: venmo.trim().replace(/^@/, ""),
       phone: phone || undefined,
+      sharePhoneByDefault: false,
+      acceptedSafetyAt: new Date().toISOString(),
       area,
     });
     router.replace("/carts");
@@ -201,9 +208,7 @@ export default function Landing() {
               <div>
                 <Label>Phone (optional)</Label>
                 <PhoneField value={phone} onChange={setPhone} />
-                <p className="mt-2 text-sm text-muted">
-                  So your matches can text you. Only people in the same cart see it.
-                </p>
+                <p className="mt-2 text-sm text-muted">Private by default. Opt in per cart.</p>
               </div>
               <div>
                 <Label>Where you live</Label>
@@ -215,6 +220,20 @@ export default function Landing() {
                   ))}
                 </div>
               </div>
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line/80 bg-raised/50 px-4 py-3.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={acceptedSafety}
+                  onChange={(e) => setAcceptedSafety(e.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-[#c9f24b]"
+                />
+                <span className="text-muted">
+                  <span className="text-white">Public spots</span> · private info · verify before paying.{" "}
+                  <Link href="/safety" className="text-lime underline-offset-2 hover:underline">
+                    Safety →
+                  </Link>
+                </span>
+              </label>
             </div>
 
             <div className="mt-10 flex gap-3">
@@ -236,7 +255,7 @@ export default function Landing() {
       <section className="grid items-center gap-12 pt-10 lg:min-h-[calc(100dvh-72px)] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:pb-16 lg:pt-0">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-muted">
-            <BadgeCheck size={15} className="text-lime" /> For UMass students · .edu verified
+            <BadgeCheck size={15} className="text-lime" /> UMass · .edu only
           </span>
           <h1 className="mt-6 text-[44px] font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
             Free shipping,
@@ -265,7 +284,7 @@ export default function Landing() {
                 Continue <ArrowRight size={18} />
               </Button>
             </div>
-            <p className="mt-3 text-sm text-muted">.edu only, so everyone in a cart is a verified student.</p>
+            <p className="mt-3 text-sm text-muted">.edu email · demo build (no email sent).</p>
           </div>
         </motion.div>
 
@@ -337,6 +356,20 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* safety */}
+      <section id="safety" className="mt-24 scroll-mt-24">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight lg:text-4xl">Safe by default</h2>
+            <p className="mt-1 text-muted">Tap to preview how SplitCart protects you.</p>
+          </div>
+          <Link href="/safety" className="shrink-0 text-sm font-medium text-lime underline-offset-4 hover:underline">
+            Safety matrix →
+          </Link>
+        </div>
+        <SafetyShowcase />
+      </section>
+
       {/* cta */}
       <section className="mt-24 flex flex-col items-start justify-between gap-6 rounded-card bg-lime p-8 text-ink sm:p-10 lg:flex-row lg:items-center lg:p-14">
         <h2 className="max-w-xl text-3xl font-semibold leading-tight tracking-tight lg:text-4xl">
@@ -347,9 +380,18 @@ export default function Landing() {
         </Button>
       </section>
 
-      <footer className="mt-16 flex flex-col justify-between gap-2 border-t border-line/50 pt-8 text-sm text-muted sm:flex-row">
-        <span>© 2026 SplitCart</span>
-        <span>Made at UMass Amherst</span>
+      <section className="mt-6">
+        <FeedbackTrigger variant="banner" label="Early tester? Share 30-sec feedback" />
+      </section>
+
+      <footer className="mt-12 flex flex-col justify-between gap-3 border-t border-line/50 pt-8 text-sm text-muted sm:flex-row sm:items-center">
+        <span>© 2026 SplitCart · Made at UMass Amherst</span>
+        <div className="flex flex-wrap items-center gap-5">
+          <Link href="/safety" className="transition-colors hover:text-white">
+            Safety
+          </Link>
+          <FeedbackTrigger label="Feedback" />
+        </div>
       </footer>
     </Page>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Check, MapPin } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { storeById } from "@/lib/stores";
 import { isExpired, money, progress, toFreeShipping } from "@/lib/split";
 import type { Cart } from "@/lib/types";
@@ -34,9 +34,9 @@ export function CartCard({ cart }: { cart: Cart }) {
           <div className="min-w-0 flex-1">
             <div className="text-lg font-semibold leading-tight">{store.name}</div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-muted">
-              <MapPin size={13} className="shrink-0" />
+              <ShieldCheck size={13} className="shrink-0 text-lime" />
               <span className="truncate">
-                {host?.name ?? "Someone"}&apos;s cart · {cart.area}
+                {host?.name ?? "Someone"} · {cart.pickupSpot ?? cart.area}
               </span>
             </div>
           </div>
